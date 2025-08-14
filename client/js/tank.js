@@ -33,8 +33,11 @@ class Tank {
     update(keys, mouseAngle, deltaTime) {
         if (!this.alive) return;
 
-        // Handle movement
-        let acceleration = 0.3;
+        // Smooth deltaTime for consistent movement
+        const dt = Math.min(deltaTime / 16.67, 2); // Normalize to 60fps, cap at 2x
+
+        // Handle movement with smooth acceleration
+        let acceleration = 0.3 * dt;
         let maxSpeed = this.speed;
 
         if (keys.w || keys.ArrowUp) {
@@ -46,15 +49,15 @@ class Tank {
             this.velocityY -= Math.sin(this.angle) * acceleration * 0.7;
         }
         if (keys.a || keys.ArrowLeft) {
-            this.angle -= this.rotationSpeed;
+            this.angle -= this.rotationSpeed * dt;
         }
         if (keys.d || keys.ArrowRight) {
-            this.angle += this.rotationSpeed;
+            this.angle += this.rotationSpeed * dt;
         }
 
-        // Apply friction
-        this.velocityX *= this.friction;
-        this.velocityY *= this.friction;
+        // Apply smooth friction
+        this.velocityX *= Math.pow(this.friction, dt);
+        this.velocityY *= Math.pow(this.friction, dt);
 
         // Limit speed
         let speed = Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY);
@@ -63,12 +66,16 @@ class Tank {
             this.velocityY = (this.velocityY / speed) * maxSpeed;
         }
 
-        // Update position
-        this.x += this.velocityX;
-        this.y += this.velocityY;
+        // Update position with smooth movement
+        this.x += this.velocityX * dt;
+        this.y += this.velocityY * dt;
 
-        // Update turret angle
-        this.turretAngle = mouseAngle;
+        // Smooth turret angle interpolation
+        let angleDiff = mouseAngle - this.turretAngle;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+        this.turretAngle += angleDiff * 0.2 * dt;
 
         // Handle reloading
         if (this.reloading && Date.now() - this.lastReload > this.reloadTime) {
@@ -153,18 +160,29 @@ class Tank {
 
         ctx.save();
 
-        // Draw tank body
+        // Draw tank body with smooth rendering
         ctx.translate(this.x, this.y);
         ctx.rotate(this.angle);
 
-        // Tank body
-        ctx.fillStyle = this.color;
+        // Tank body with gradient
+        const gradient = ctx.createLinearGradient(-this.width / 2, -this.height / 2, this.width / 2, this.height / 2);
+        gradient.addColorStop(0, this.color);
+        gradient.addColorStop(0.5, this.lightenColor(this.color, 20));
+        gradient.addColorStop(1, this.darkenColor(this.color, 20));
+
+        ctx.fillStyle = gradient;
         ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
 
-        // Tank outline
+        // Tank outline with smooth edges
         ctx.strokeStyle = '#2c3e50';
         ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
+
+        // Add tank details
+        ctx.fillStyle = this.darkenColor(this.color, 30);
+        ctx.fillRect(-this.width / 4, -this.height / 4, this.width / 2, this.height / 2);
 
         ctx.restore();
 
@@ -228,5 +246,28 @@ class Tank {
             ctx.lineWidth = 1;
             ctx.strokeRect(barX, barY, barWidth, barHeight);
         }
+    }
+
+    // Color utility methods for smooth rendering
+    lightenColor(color, percent) {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) + amt;
+        const G = (num >> 8 & 0x00FF) + amt;
+        const B = (num & 0x0000FF) + amt;
+        return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+            (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+            (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+    }
+
+    darkenColor(color, percent) {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) - amt;
+        const G = (num >> 8 & 0x00FF) - amt;
+        const B = (num & 0x0000FF) - amt;
+        return "#" + (0x1000000 + (R > 255 ? 255 : R < 0 ? 0 : R) * 0x10000 +
+            (G > 255 ? 255 : G < 0 ? 0 : G) * 0x100 +
+            (B > 255 ? 255 : B < 0 ? 0 : B)).toString(16).slice(1);
     }
 }

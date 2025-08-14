@@ -67,34 +67,46 @@ class Bullet {
     }
 
     render(ctx) {
-        // Draw trail
-        ctx.strokeStyle = '#f39c12';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
+        // Draw enhanced trail with gradient
+        if (this.trail.length > 1) {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
 
-        for (let i = 0; i < this.trail.length - 1; i++) {
-            let alpha = (i + 1) / this.trail.length;
-            ctx.globalAlpha = alpha * 0.5;
+            for (let i = 0; i < this.trail.length - 1; i++) {
+                let alpha = (i + 1) / this.trail.length;
+                let width = alpha * 3;
 
-            if (i === 0) {
+                ctx.globalAlpha = alpha * 0.7;
+                ctx.strokeStyle = `rgba(243, 156, 18, ${alpha})`;
+                ctx.lineWidth = width;
+
+                ctx.beginPath();
                 ctx.moveTo(this.trail[i].x, this.trail[i].y);
-            } else {
-                ctx.lineTo(this.trail[i].x, this.trail[i].y);
+                ctx.lineTo(this.trail[i + 1].x, this.trail[i + 1].y);
+                ctx.stroke();
             }
+            ctx.globalAlpha = 1;
         }
-        ctx.stroke();
-        ctx.globalAlpha = 1;
 
-        // Draw bullet
+        // Draw bullet with glow effect
+        ctx.save();
+
+        // Outer glow
+        ctx.shadowColor = '#e74c3c';
+        ctx.shadowBlur = 8;
         ctx.fillStyle = '#e74c3c';
         ctx.beginPath();
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.arc(this.x, this.y, this.radius + 1, 0, Math.PI * 2);
         ctx.fill();
 
-        // Bullet outline
-        ctx.strokeStyle = '#c0392b';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        // Inner bullet
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
     }
 }
 
@@ -144,37 +156,43 @@ class Explosion {
         let progress = elapsed / this.life;
         let alpha = 1 - progress;
 
-        // Draw main explosion
         ctx.save();
-        ctx.globalAlpha = alpha;
 
-        // Outer ring
-        ctx.fillStyle = '#e74c3c';
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fill();
+        // Draw enhanced explosion with multiple layers
+        const layers = [
+            { color: '#e74c3c', size: 1.0, alpha: alpha * 0.8 },
+            { color: '#f39c12', size: 0.7, alpha: alpha * 0.9 },
+            { color: '#fff', size: 0.4, alpha: alpha * 1.0 }
+        ];
 
-        // Inner ring
-        ctx.fillStyle = '#f39c12';
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size * 0.6, 0, Math.PI * 2);
-        ctx.fill();
+        layers.forEach(layer => {
+            ctx.globalAlpha = layer.alpha;
+            ctx.fillStyle = layer.color;
 
-        // Core
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size * 0.3, 0, Math.PI * 2);
-        ctx.fill();
+            // Add glow effect
+            ctx.shadowColor = layer.color;
+            ctx.shadowBlur = 15;
 
-        // Draw particles
-        ctx.fillStyle = '#f39c12';
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size * layer.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Reset shadow
+        ctx.shadowBlur = 0;
+
+        // Draw enhanced particles
         this.particles.forEach(particle => {
             let particleElapsed = Date.now() - particle.createdAt;
             if (particleElapsed < particle.life) {
                 let particleAlpha = 1 - (particleElapsed / particle.life);
-                ctx.globalAlpha = alpha * particleAlpha;
+                let particleSize = 3 * particleAlpha;
+
+                ctx.globalAlpha = alpha * particleAlpha * 0.8;
+                ctx.fillStyle = `rgba(243, 156, 18, ${particleAlpha})`;
+
                 ctx.beginPath();
-                ctx.arc(particle.x, particle.y, 2, 0, Math.PI * 2);
+                ctx.arc(particle.x, particle.y, particleSize, 0, Math.PI * 2);
                 ctx.fill();
             }
         });

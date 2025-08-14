@@ -35,6 +35,13 @@
                 <span id="healthText">100/100</span>
             </div>
             <div id="ammoCounter">Ammo: <span id="ammoCount">10</span></div>
+            <div id="soundControls">
+                <button id="soundToggle" class="sound-btn">🔊</button>
+            </div>
+            <div id="connectionStatus" class="connection-status">
+                <span id="connectionIndicator">●</span>
+                <span id="connectionText">Connected</span>
+            </div>
             <div id="killFeed"></div>
             <div id="playerScores"></div>
         </div>
@@ -49,6 +56,7 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
+    <script src="js/soundManager.js"></script>
     <script src="js/tank.js"></script>
     <script src="js/bullet.js"></script>
     <script src="js/ai.js"></script>

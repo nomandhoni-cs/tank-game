@@ -9,7 +9,14 @@ class NetworkManager {
     }
 
     connect() {
-        this.socket = io();
+        this.socket = io({
+            reconnection: true,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 5000,
+            maxReconnectionAttempts: 5,
+            timeout: 20000,
+            forceNew: true
+        });
 
         this.socket.on('connect', () => {
             this.connected = true;
@@ -17,10 +24,20 @@ class NetworkManager {
             this.trigger('connected');
         });
 
-        this.socket.on('disconnect', () => {
+        this.socket.on('disconnect', (reason) => {
             this.connected = false;
-            console.log('Disconnected from server');
-            this.trigger('disconnected');
+            console.log('Disconnected from server:', reason);
+            this.trigger('disconnected', reason);
+        });
+
+        this.socket.on('reconnect', (attemptNumber) => {
+            console.log('Reconnected to server after', attemptNumber, 'attempts');
+            this.trigger('reconnected', attemptNumber);
+        });
+
+        this.socket.on('reconnect_error', (error) => {
+            console.error('Reconnection failed:', error);
+            this.trigger('reconnect_error', error);
         });
 
         this.socket.on('game-state', (gameState) => {

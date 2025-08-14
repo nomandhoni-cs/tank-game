@@ -3,6 +3,7 @@ class Game {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
         this.network = new NetworkManager();
+        this.soundManager = new SoundManager();
 
         // Game state
         this.gameState = 'menu'; // menu, lobby, playing, gameOver
@@ -44,6 +45,9 @@ class Game {
         document.getElementById('startGameBtn').onclick = () => this.startMultiplayerGame();
         document.getElementById('playAgainBtn').onclick = () => this.playAgain();
         document.getElementById('mainMenuBtn').onclick = () => this.showMenu();
+
+        // Sound controls
+        document.getElementById('soundToggle').onclick = () => this.toggleSound();
 
         // Player name input
         document.getElementById('playerName').addEventListener('keypress', (e) => {
@@ -117,6 +121,7 @@ class Game {
     setupNetworking() {
         this.network.on('connected', () => {
             console.log('Connected to server');
+            this.updateConnectionStatus('connected', 'Connected');
         });
 
         this.network.on('game-state', (gameState) => {
@@ -144,8 +149,24 @@ class Game {
             this.handlePlayerKilled(data);
         });
 
+        this.network.on('bullet-hit', (data) => {
+            this.soundManager.playBulletHit();
+        });
+
         this.network.on('lobby-update', (data) => {
             this.updateLobby(data);
+        });
+
+        this.network.on('disconnected', (reason) => {
+            this.updateConnectionStatus('disconnected', 'Disconnected');
+        });
+
+        this.network.on('reconnected', () => {
+            this.updateConnectionStatus('connected', 'Reconnected');
+        });
+
+        this.network.on('reconnect_error', () => {
+            this.updateConnectionStatus('disconnected', 'Connection Failed');
         });
     }
 
@@ -188,6 +209,11 @@ class Game {
                 shooting: this.shooting
             };
             this.network.sendInput(input);
+
+            // Play shoot sound for local player
+            if (this.shooting && this.localPlayer.canShoot()) {
+                this.soundManager.playShoot();
+            }
         }
 
         // Update local prediction for smooth movement
@@ -206,6 +232,7 @@ class Game {
                 let bullet = this.localPlayer.shoot();
                 if (bullet) {
                     this.bullets.push(bullet);
+                    this.soundManager.playShoot();
                 }
             }
         }
@@ -215,6 +242,7 @@ class Game {
             let bullet = ai.update([this.localPlayer, ...this.aiPlayers], this.bullets, this.walls, deltaTime);
             if (bullet) {
                 this.bullets.push(bullet);
+                this.soundManager.playShoot();
             }
         });
 
@@ -225,6 +253,7 @@ class Game {
             // Check wall collisions
             if (bullet.checkWallCollision(this.walls)) {
                 this.createExplosion(bullet.x, bullet.y, 20);
+                this.soundManager.playBulletHit();
                 return false;
             }
 
@@ -234,9 +263,11 @@ class Game {
                 if (bullet.checkCollision(player)) {
                     let killed = player.takeDamage(bullet.damage);
                     this.createExplosion(bullet.x, bullet.y, 25);
+                    this.soundManager.playBulletHit();
 
                     if (killed) {
                         this.handlePlayerDeath(player, bullet.ownerId);
+                        this.soundManager.playExplosion();
                     }
 
                     return false;
@@ -281,8 +312,12 @@ class Game {
     }
 
     render() {
-        // Clear canvas
-        this.ctx.fillStyle = '#2c5530';
+        // Clear canvas with smooth gradient background
+        const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+        gradient.addColorStop(0, '#2c3e50');
+        gradient.addColorStop(0.5, '#34495e');
+        gradient.addColorStop(1, '#2c3e50');
+        this.ctx.fillStyle = gradient;
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
         if (this.gameState !== 'playing') return;
@@ -561,6 +596,7 @@ class Game {
     handlePlayerKilled(data) {
         this.addKillFeedMessage(`${data.killerName} killed ${data.victimName}`);
         this.createExplosion(data.x, data.y, 35);
+        this.soundManager.playExplosion();
     }
 
     handleGameOver(data) {
@@ -590,6 +626,23 @@ class Game {
             startBtn.style.display = 'block';
         } else {
             startBtn.style.display = 'none';
+        }
+    }
+
+    toggleSound() {
+        const enabled = this.soundManager.toggle();
+        const soundToggle = document.getElementById('soundToggle');
+        soundToggle.textContent = enabled ? '🔊' : '🔇';
+        soundToggle.title = enabled ? 'Mute sounds' : 'Enable sounds';
+    }
+
+    updateConnectionStatus(status, text) {
+        const statusElement = document.getElementById('connectionStatus');
+        const textElement = document.getElementById('connectionText');
+
+        if (statusElement && textElement) {
+            statusElement.className = `connection-status ${status}`;
+            textElement.textContent = text;
         }
     }
 }

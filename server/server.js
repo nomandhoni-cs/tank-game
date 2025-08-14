@@ -17,6 +17,7 @@ const PORT = process.env.PORT || 3000;
 
 // Serve static files
 app.use(express.static(path.join(__dirname, '../client')));
+app.use('/soundeffects', express.static(path.join(__dirname, '../soundeffects')));
 
 // Game rooms management
 const gameRooms = new Map();
