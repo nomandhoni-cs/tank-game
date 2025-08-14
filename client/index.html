@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tank Fighting Game</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div id="menu" class="screen">
+        <h1>Tank Fighting Game</h1>
+        <div class="menu-buttons">
+            <button id="multiplayerBtn">Multiplayer</button>
+            <button id="soloBtn">Solo vs AI</button>
+        </div>
+        <div id="playerNameInput" style="display: none;">
+            <input type="text" id="playerName" placeholder="Enter your name" maxlength="15">
+            <button id="joinGameBtn">Join Game</button>
+        </div>
+    </div>
+
+    <div id="lobby" class="screen" style="display: none;">
+        <h2>Waiting for players...</h2>
+        <div id="playerList"></div>
+        <button id="startGameBtn" style="display: none;">Start Game</button>
+        <button id="backToMenuBtn">Back to Menu</button>
+    </div>
+
+    <div id="gameContainer" class="screen" style="display: none;">
+        <div id="gameUI">
+            <div id="healthBar">
+                <div id="healthFill"></div>
+                <span id="healthText">100/100</span>
+            </div>
+            <div id="ammoCounter">Ammo: <span id="ammoCount">10</span></div>
+            <div id="killFeed"></div>
+            <div id="playerScores"></div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div id="gameOver" class="screen" style="display: none;">
+        <h2>Game Over!</h2>
+        <div id="finalScores"></div>
+        <button id="playAgainBtn">Play Again</button>
+        <button id="mainMenuBtn">Main Menu</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/tank.js"></script>
+    <script src="js/bullet.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/network.js"></script>
+    <script src="js/game.js"></script>
+</body>
+
+</html>
